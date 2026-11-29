@@ -6,7 +6,7 @@ End-of-semester project (Autumn 2026) for the Advanced Data Analytics course at 
 
 ## What the project does
 
-_TODO: two sentences — the research question, the data, and the methods._
+The project predicts whether a horse wins, or places, a race from information known before the race (age, weight carried, trainer, jockey, pedigree, official rating, race type and conditions) and compares this with the bookmakers' odds as a benchmark. It uses about 1.8 million runner records from 180,778 races (2010-2020, Kaggle) and compares logistic regression, random forest and gradient boosting, trained on earlier years and tested on later years, with ROC-AUC, PR-AUC and log-loss, and SHAP for interpretation.
 
 ## What the repository holds
 
@@ -56,7 +56,9 @@ for nb in code/0*.ipynb; do jupyter nbconvert --to notebook --execute --inplace 
 
 ## What it produces
 
-_TODO: list the files written to `data/processed/` and `figures/`, and which figure or table of the paper each one is._
+- `data/processed/horses_clean.csv.gz` (`02_clean.ipynb`): the cleaned data, one row per horse per race (1,784,425 rows, 31 columns). Not committed to git; regenerate it by running `02_clean.ipynb`.
+- `data/processed/cleaning_log.csv` (`02_clean.ipynb`): every cleaning step with the number of rows or races it affected; source of the cleaning table in the paper.
+- _TODO: model outputs (`03_model`) and figures/tables (`04_figures`), and which paper figure or table each one is._
 
 ## Where the data came from
 

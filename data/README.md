@@ -22,6 +22,24 @@ The notebook then lists their sizes and row counts.
 
 ## Cleaning log
 
-Record every cleaning step and how many rows it affected, e.g. *dropped 412 rows with missing prices*.
+Produced by `code/02_clean.ipynb`. The full step-by-step log (with row and race counts) is saved to `data/processed/cleaning_log.csv`; the raw files in `data/raw/` are never modified.
 
-- _TODO_
+**Start:** 1,786,641 runner rows in 181,788 races. **End:** 1,784,425 rows in 180,778 races (`data/processed/horses_clean.csv.gz`, 31 columns).
+
+| Step | Affected | What was done |
+|---|---|---|
+| Races with no runner rows | 778 races | dropped |
+| Race with no recorded winner | 1 race (16 rows) | dropped |
+| Bookmaker margin above 2 | 231 races (2,200 rows) | dropped (prices not credible) |
+| Arabian-breed races | 814 races | flagged `arabian_race`; real country recovered from the course for the 808 coded `ARAB` |
+| Class 0 (not given) | 73,741 races | set to missing |
+| Going of abandoned races | 9 races | set to missing |
+| Going missing in the source | 19 races | labelled `Unknown` |
+| Prize of 1 | 1 race | set to missing |
+| Age outside 2-20 | 35 rows | set to missing |
+| Weight of 0 or above 90 kg | 3 rows | set to missing |
+| Saddle-cloth number 0 | 1,261 rows | set to missing |
+| Name spellings (case, spaces) | 8 names merged | standardised (trainer 2, jockey 3, mother 3) |
+| Blank head gear | 1,201,446 rows | coded `none` |
+
+Kept as missing, to be handled in the modelling stage (training years only): official rating (783,753 rows), saddle-cloth number (66,223 rows) and class.
