@@ -229,7 +229,10 @@ __marimo__/
 data/raw/*
 !data/raw/.gitkeep
 !data/raw/dataset-metadata.json
-data/processed/
+data/processed/*
+!data/processed/.gitkeep
+!data/processed/*.csv
+data/processed/horses_clean.csv
 
 # Kaggle API key: never commit it
 kaggle.json

@@ -1,0 +1,29 @@
+step,n_affected,comment
+raw horse rows,1786641,
+raw races,181788,
+races dropped,778,(no horse rows)
+races dropped,1,(no winner recorded)
+horse rows dropped,16,(from the race without a winner)
+races with margin > 2,231,(dropped)
+horse rows dropped,2200,(margin > 2)
+Arabian-breed races,814,(flag arabian_race; found by countryCode or by '(ARAB)' in the course)
+races given a real country,808,(countryCode ARAB -> country of the course)
+races still coded ARAB,0,(course not found elsewhere)
+class set to missing,73741,(0 = not given; only GB races have a class)
+going set to missing,9,(label 'Abandoned' on races that have results)
+going missing in the source,19,
+prize set to missing,1,"(value 1, not a credible amount)"
+jump races,57870,
+trainerName spellings merged,2,(case and spaces)
+jockeyName spellings merged,3,(case and spaces)
+father spellings merged,0,(case and spaces)
+mother spellings merged,3,(case and spaces)
+gfather spellings merged,0,(case and spaces)
+age set to missing,35,(outside 2-20)
+weight set to missing,3,(0 or > 90 kg)
+saddle set to missing,1261,(0 is not a cloth number)
+rows with OR missing,783753,(kept as missing)
+rows with saddle missing,66223,(kept as missing)
+rows with no head gear (blank),1201446,(coded 'none' in all countries)
+final horse rows,1784425,
+final races,180778,
