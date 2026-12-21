@@ -1,0 +1,135 @@
+target,set,feature,group,mean_abs_shap
+res_win,B,age,runner and ratings,0.0531609
+res_win,B,weight,runner and ratings,0.0114795
+res_win,B,saddle,runner and ratings,0.0475834
+res_win,B,runners,runner and ratings,0.234299
+res_win,B,OR,runner and ratings,0.0709331
+res_win,B,OR_rel,runner and ratings,0.123068
+res_win,B,weight_rel,runner and ratings,0.051071
+res_win,B,log_prize_rel,race context,0.0820673
+res_win,B,country,race context,0.021951
+res_win,B,going,race context,0.0119317
+res_win,B,race_type,race context,0.0709647
+res_win,B,class,race context,0.0363238
+res_win,B,month,race context,0.0168141
+res_win,B,metric,race context,0.0421437
+res_win,B,course,race context,0.0927376
+res_win,B,is_jump,race context,0.00741206
+res_win,B,arabian_race,race context,1.88339e-05
+res_win,B,hg_b,head gear,0.0184784
+res_win,B,hg_h,head gear,0.0016668
+res_win,B,hg_p,head gear,0.0161621
+res_win,B,hg_t,head gear,0.00772111
+res_win,B,hg_v,head gear,0.00339229
+res_win,B,hg_eye,head gear,0.000454667
+res_win,B,te_trainerName_win,trainer and jockey,0.0925192
+res_win,B,te_trainerName_place,trainer and jockey,0.154295
+res_win,B,te_jockeyName_win,trainer and jockey,0.0487837
+res_win,B,te_jockeyName_place,trainer and jockey,0.139798
+res_win,B,te_father_win,lineage,0.021934
+res_win,B,te_father_place,lineage,0.0367325
+res_win,B,te_mother_win,lineage,0.0219275
+res_win,B,te_mother_place,lineage,0.145777
+res_win,B,te_gfather_win,lineage,0.0134633
+res_win,B,te_gfather_place,lineage,0.0106376
+res_place,B,age,runner and ratings,0.0458189
+res_place,B,weight,runner and ratings,0.0188938
+res_place,B,saddle,runner and ratings,0.0360504
+res_place,B,runners,runner and ratings,0.183261
+res_place,B,OR,runner and ratings,0.0694072
+res_place,B,OR_rel,runner and ratings,0.122834
+res_place,B,weight_rel,runner and ratings,0.054489
+res_place,B,log_prize_rel,race context,0.080096
+res_place,B,country,race context,0.0242797
+res_place,B,going,race context,0.0117188
+res_place,B,race_type,race context,0.0561545
+res_place,B,class,race context,0.0306159
+res_place,B,month,race context,0.0201955
+res_place,B,metric,race context,0.041058
+res_place,B,course,race context,0.0881016
+res_place,B,is_jump,race context,0.00546015
+res_place,B,arabian_race,race context,8.69424e-05
+res_place,B,hg_b,head gear,0.021879
+res_place,B,hg_h,head gear,0.00252798
+res_place,B,hg_p,head gear,0.0110822
+res_place,B,hg_t,head gear,0.0114677
+res_place,B,hg_v,head gear,0.00280999
+res_place,B,hg_eye,head gear,0.00027081
+res_place,B,te_trainerName_win,trainer and jockey,0.0689953
+res_place,B,te_trainerName_place,trainer and jockey,0.153745
+res_place,B,te_jockeyName_win,trainer and jockey,0.0327372
+res_place,B,te_jockeyName_place,trainer and jockey,0.135112
+res_place,B,te_father_win,lineage,0.0138947
+res_place,B,te_father_place,lineage,0.0375002
+res_place,B,te_mother_win,lineage,0.0290985
+res_place,B,te_mother_place,lineage,0.145078
+res_place,B,te_gfather_win,lineage,0.00763761
+res_place,B,te_gfather_place,lineage,0.0127361
+res_win,C,age,runner and ratings,0.0103505
+res_win,C,weight,runner and ratings,0.00297785
+res_win,C,saddle,runner and ratings,0.0101223
+res_win,C,runners,runner and ratings,0.0217112
+res_win,C,OR,runner and ratings,0.0062147
+res_win,C,OR_rel,runner and ratings,0.0334911
+res_win,C,weight_rel,runner and ratings,0.0112895
+res_win,C,log_prize_rel,race context,0.0129819
+res_win,C,country,race context,0.0185136
+res_win,C,going,race context,0.00601054
+res_win,C,race_type,race context,0.0288994
+res_win,C,class,race context,0.00212845
+res_win,C,month,race context,0.00595452
+res_win,C,metric,race context,0.0177628
+res_win,C,course,race context,0.0524818
+res_win,C,is_jump,race context,0.000558401
+res_win,C,arabian_race,race context,0
+res_win,C,hg_b,head gear,0.00234265
+res_win,C,hg_h,head gear,3.08809e-05
+res_win,C,hg_p,head gear,0.00807692
+res_win,C,hg_t,head gear,0.00132967
+res_win,C,hg_v,head gear,0.000177511
+res_win,C,hg_eye,head gear,0
+res_win,C,te_trainerName_win,trainer and jockey,0.0221922
+res_win,C,te_trainerName_place,trainer and jockey,0.0405977
+res_win,C,te_jockeyName_win,trainer and jockey,0.0132518
+res_win,C,te_jockeyName_place,trainer and jockey,0.0347295
+res_win,C,te_father_win,lineage,0.00869328
+res_win,C,te_father_place,lineage,0.0110248
+res_win,C,te_mother_win,lineage,0.00541836
+res_win,C,te_mother_place,lineage,0.0245358
+res_win,C,te_gfather_win,lineage,0.0106034
+res_win,C,te_gfather_place,lineage,0.00585513
+res_win,C,p_market,odds,1.03272
+res_place,C,age,runner and ratings,0.00675776
+res_place,C,weight,runner and ratings,0.00245127
+res_place,C,saddle,runner and ratings,0.00879034
+res_place,C,runners,runner and ratings,0.15509
+res_place,C,OR,runner and ratings,0.00558808
+res_place,C,OR_rel,runner and ratings,0.0179279
+res_place,C,weight_rel,runner and ratings,0.0113275
+res_place,C,log_prize_rel,race context,0.0104079
+res_place,C,country,race context,0.0146993
+res_place,C,going,race context,0.00519458
+res_place,C,race_type,race context,0.0501631
+res_place,C,class,race context,0.00170585
+res_place,C,month,race context,0.0069697
+res_place,C,metric,race context,0.0148733
+res_place,C,course,race context,0.046166
+res_place,C,is_jump,race context,0.000562033
+res_place,C,arabian_race,race context,0.000100135
+res_place,C,hg_b,head gear,0.00737002
+res_place,C,hg_h,head gear,0.000164162
+res_place,C,hg_p,head gear,0.00237786
+res_place,C,hg_t,head gear,0.00356265
+res_place,C,hg_v,head gear,0.000613026
+res_place,C,hg_eye,head gear,0
+res_place,C,te_trainerName_win,trainer and jockey,0.017922
+res_place,C,te_trainerName_place,trainer and jockey,0.045142
+res_place,C,te_jockeyName_win,trainer and jockey,0.0169024
+res_place,C,te_jockeyName_place,trainer and jockey,0.0308765
+res_place,C,te_father_win,lineage,0.0033974
+res_place,C,te_father_place,lineage,0.00938034
+res_place,C,te_mother_win,lineage,0.0168664
+res_place,C,te_mother_place,lineage,0.0320856
+res_place,C,te_gfather_win,lineage,0.00344802
+res_place,C,te_gfather_place,lineage,0.00670564
+res_place,C,p_market,odds,0.914725

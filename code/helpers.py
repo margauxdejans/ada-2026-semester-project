@@ -349,6 +349,7 @@ MODEL_LABELS = {
     ("rf", "A"): "A: odds only (RF)", ("rf", "B"): "B: features only (RF)", ("rf", "C"): "C: combined (RF)",
     ("lgb", "A"): "A: odds only (LightGBM)", ("lgb", "B"): "B: features only (LightGBM)",
     ("lgb", "C"): "C: combined (LightGBM)",
+    ("aplus", "A"): "A+: odds and field size (logistic)",   # post hoc benchmark (Step 8e)
 }
 
 NEEDED_COLS = ["rid", "date", "year", "runners", "decimalPrice", "margin", "OR", "weight", "age", "saddle",
@@ -399,7 +400,7 @@ def refit_and_score(df, fit_years, score_years, model_class, lgb_rounds=None):
     """Fits the models of one class ("baseline", "logistic", "rf", "lgb") on fit_years with the frozen
     settings and returns their probabilities on score_years: column `rid` plus one column per model,
     named <class>_<set>_<win|place>. lgb_rounds: {(target, set): rounds}, no early stopping here."""
-    if model_class not in ("baseline", "logistic", "rf", "lgb"):
+    if model_class not in ("baseline", "logistic", "rf", "lgb", "aplus"):
         raise ValueError(model_class)
     if model_class == "baseline":
         fit = df[df["year"].between(*fit_years)]
@@ -409,6 +410,18 @@ def refit_and_score(df, fit_years, score_years, model_class, lgb_rounds=None):
             out[f"baseline_base_{short}"] = fit[target].mean()
         out["baseline_rule_win"] = 1 / te["runners"]
         out["baseline_rule_place"] = n_places(te["runners"]) / te["runners"]
+        return out
+    if model_class == "aplus":
+        d = add_market_probability(df.loc[df["year"] <= score_years[1],
+                                          ["rid", "year", "runners", "decimalPrice", "margin", "res_win", "res_place"]])
+        d["n_places"] = n_places(d["runners"])
+        d["log_place_share"] = np.log(d["n_places"] / d["runners"])
+        cols = ["logit_p_market", "log_place_share", "runners", "n_places"]
+        tr, te = d[d["year"].between(*fit_years)], d[d["year"].between(*score_years)]
+        out = te[["rid"]].copy()
+        for short, target in TARGETS.items():
+            model = LogisticRegression(C=np.inf, max_iter=2000, random_state=SEED).fit(tr[cols], tr[target])
+            out[f"aplus_A_{short}"] = model.predict_proba(te[cols])[:, 1]
         return out
 
     tr, te = _prepare_fit_score(df, fit_years, score_years)
@@ -526,4 +539,80 @@ def subgroup_table(data, preds):
                 rows.append({"group_type": gtype, "group": g, "n_rows": int(m.sum()), "n_races": n_races,
                              "small": gtype == "country" and n_races < MIN_RACES,
                              "target": target, "model": model_label(col), **scores})
+    return pd.DataFrame(rows)
+
+# --- SHAP (Step 9) ---------------------------------------------------------
+SHAP_SAMPLE = 20_000     # test rows, fixed random sample (seed 42)
+SHAP_PLOT_ROWS = 5_000   # first rows of the (randomly ordered) sample kept for the plots
+SHAP_GROUPS = {
+    "odds": ["p_market"],
+    "trainer and jockey": [f"te_{c}_{t}" for c in ("trainerName", "jockeyName") for t in ("win", "place")],
+    "lineage": [f"te_{c}_{t}" for c in ("father", "mother", "gfather") for t in ("win", "place")],
+    "runner and ratings": ["age", "weight", "saddle", "runners", "OR", "OR_rel", "weight_rel"],
+    "race context": ["country", "course", "going", "race_type", "class", "month", "metric",
+                     "log_prize_rel", "is_jump", "arabian_race"],
+    "head gear": ["hg_b", "hg_h", "hg_p", "hg_t", "hg_v", "hg_eye"],
+}
+
+
+def lgb_shap(df, fit_years, score_years, lgb_rounds, preds):
+    """Refits LightGBM B and C (win, place) on fit_years with the frozen settings, checks that they reproduce
+    the cached predictions `preds`, and computes exact TreeSHAP values (log-odds, LightGBM pred_contrib) on a
+    fixed random sample of the scored rows. Returns feature importance, group importance and a plot sample."""
+    tr, te = _prepare_fit_score(df, fit_years, score_years)
+    assert te.index.equals(preds.index)
+    tree_spec = fit_tree_spec(tr, course_min=TREE_COURSE_MIN)
+    X_tr = {"B": transform_tree(tr, tree_spec), "C": transform_tree(tr, tree_spec, odds=True)}
+    X_te = {"B": transform_tree(te, tree_spec), "C": transform_tree(te, tree_spec, odds=True)}
+    sample = te.sample(n=SHAP_SAMPLE, random_state=SEED).index
+    group_of = {f: g for g, fs in SHAP_GROUPS.items() for f in fs}
+    imp_rows, grp_rows, plot_parts = [], [], []
+    for s in ("B", "C"):
+        assert set(X_te[s].columns) <= set(group_of), "feature missing from SHAP_GROUPS"
+        for short, target in TARGETS.items():
+            t0 = time.time()
+            model = fit_lgb(X_tr[s], tr[target], None, None, **LGB_SETTINGS,
+                            n_estimators=lgb_rounds[(target, s)])
+            assert np.allclose(model.predict_proba(X_te[s])[:, 1], preds[f"lgb_{s}_{short}"].to_numpy(),
+                               rtol=1e-5, atol=1e-7), "refit differs from the cached predictions"
+            Xs = X_te[s].loc[sample]
+            contrib = model.predict(Xs, pred_contrib=True)          # last column = base value
+            assert np.allclose(contrib.sum(axis=1), model.predict(Xs, raw_score=True), atol=1e-6)
+            sv = pd.DataFrame(contrib[:, :-1], columns=Xs.columns, index=Xs.index)
+            imp = sv.abs().mean()
+            imp_rows += [{"target": target, "set": s, "feature": f, "group": group_of[f],
+                          "mean_abs_shap": imp[f]} for f in sv.columns]
+            for g, fs in SHAP_GROUPS.items():
+                fs = [f for f in fs if f in sv.columns]
+                if fs:
+                    grp_rows.append({"target": target, "set": s, "group": g, "n_features": len(fs),
+                                     "mean_abs_shap": sv[fs].sum(axis=1).abs().mean()})
+            part = pd.concat([sv.head(SHAP_PLOT_ROWS).add_prefix("shap_"),
+                              Xs.head(SHAP_PLOT_ROWS).add_prefix("value_")], axis=1)
+            part.insert(0, "set", s)
+            part.insert(0, "target", target)
+            plot_parts.append(part)
+            print(f"shap {s} {short}: {(time.time() - t0) / 60:.1f} min")
+            del model
+    groups = pd.DataFrame(grp_rows)
+    groups["share"] = groups["mean_abs_shap"] / groups.groupby(["target", "set"])["mean_abs_shap"].transform("sum")
+    return pd.DataFrame(imp_rows), groups, pd.concat(plot_parts)
+
+# --- Post hoc benchmark (Step 9b) ---------------------------------------------------------
+def posthoc_table(data, preds, n_boot=1000):
+    """Post hoc comparisons with the field-size-aware odds benchmark A+ (added after the SHAP results).
+    reduction = log-loss of the reference minus log-loss of the model; positive means the model is better."""
+    rid = data["rid"].to_numpy()
+    rows = []
+    for short, target in TARGETS.items():
+        y = data[target].to_numpy()
+        pairs = [(f"aplus_A_{short}", f"logistic_A_{short}")]
+        pairs += [(f"{c}_C_{short}", f"aplus_A_{short}") for c in ("logistic", "rf", "lgb")]
+        for new, ref in pairs:
+            l_ref, l_new = row_log_loss(y, preds[ref]), row_log_loss(y, preds[new])
+            diff, (lo, hi) = race_bootstrap(l_ref, l_new, rid, n_boot=n_boot, seed=SEED)
+            _, z, p = dm_test(l_ref, l_new, rid)
+            rows.append({"target": target, "model": model_label(new), "reference": model_label(ref),
+                         "post_hoc": True, "ll_reference": l_ref.mean(), "ll_model": l_new.mean(),
+                         "reduction": diff, "ci_low": lo, "ci_high": hi, "z": z, "p_value": p})
     return pd.DataFrame(rows)

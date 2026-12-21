@@ -1,0 +1,3 @@
+target,model,roc_auc,pr_auc,log_loss
+res_win,A+: odds and field size (logistic),0.7920499214998088,0.32936881763821835,0.2696632551509367
+res_place,A+: odds and field size (logistic),0.7626229314441251,0.549354075171958,0.49503262220047156

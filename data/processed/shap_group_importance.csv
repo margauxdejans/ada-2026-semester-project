@@ -1,0 +1,23 @@
+target,set,group,n_features,mean_abs_shap,share
+res_win,B,trainer and jockey,4,0.347898,0.320836
+res_win,B,lineage,6,0.172635,0.159206
+res_win,B,runner and ratings,7,0.319281,0.294446
+res_win,B,race context,10,0.207076,0.190968
+res_win,B,head gear,6,0.0374571,0.0345435
+res_place,B,trainer and jockey,4,0.313727,0.318159
+res_place,B,lineage,6,0.160255,0.162519
+res_place,B,runner and ratings,7,0.27233,0.276178
+res_place,B,race context,10,0.2007,0.203536
+res_place,B,head gear,6,0.0390564,0.0396082
+res_win,C,odds,1,1.03272,0.800538
+res_win,C,trainer and jockey,4,0.0788333,0.0611096
+res_win,C,lineage,6,0.0374753,0.0290499
+res_win,C,runner and ratings,7,0.0481222,0.0373031
+res_win,C,race context,10,0.0831595,0.0644631
+res_win,C,head gear,6,0.00972252,0.00753665
+res_place,C,odds,1,0.914725,0.722918
+res_place,C,trainer and jockey,4,0.055423,0.0438015
+res_place,C,lineage,6,0.033444,0.0264312
+res_place,C,runner and ratings,7,0.16065,0.126963
+res_place,C,race context,10,0.0899846,0.0711159
+res_place,C,head gear,6,0.0110968,0.00876996
