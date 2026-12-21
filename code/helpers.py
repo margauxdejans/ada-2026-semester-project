@@ -285,3 +285,34 @@ def add_point_in_time_encodings(df, k, train_mask, cols=TE_COLS, targets=TE_TARG
             prior = df.loc[train_mask, target].mean()
             df[f"te_{col}_{short}"] = point_in_time_encode(df, col, target, k, prior)
     return df
+
+# --- Tree features ---
+
+TREE_NUM = list(BIN_COLS)   # all eight numeric features were kept (no collinearity above 0.9)
+
+
+def fit_tree_spec(train, course_min=500):
+    """Levels of the categorical features, from the training rows only (missing is its own level)."""
+    levels = {c: sorted(_as_str(train[c]).unique()) for c in CAT_COLS}
+    counts = _as_str(train["course"]).value_counts()
+    levels["course"] = sorted(counts[counts >= course_min].index) + ["other"]
+    return {"levels": levels}
+
+
+def transform_tree(df, spec, odds=False):
+    """Float32 matrix for the tree models: NaN kept, categoricals as integer codes.
+    Unseen levels become NaN; unseen courses go to 'other'. odds=True adds p_market (set C)."""
+    cols = {c: df[c].to_numpy(dtype=float) for c in TREE_NUM}
+    for c in CAT_COLS:
+        codes = pd.Categorical(_as_str(df[c]), categories=spec["levels"][c]).codes.astype(float)
+        codes[codes < 0] = np.nan
+        cols[c] = codes
+    levels = spec["levels"]["course"]
+    course = _as_str(df["course"])
+    course = course.where(course.isin(levels[:-1]), "other")
+    cols["course"] = pd.Categorical(course, categories=levels).codes.astype(float)
+    for c in FLAG_COLS + TE_FEATURES:
+        cols[c] = df[c].to_numpy(dtype=float)
+    if odds:
+        cols["p_market"] = df["p_market"].to_numpy(dtype=float)
+    return pd.DataFrame(cols, index=df.index).astype(np.float32)
