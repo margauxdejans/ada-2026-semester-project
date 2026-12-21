@@ -232,6 +232,8 @@ data/raw/*
 data/processed/*
 !data/processed/.gitkeep
 !data/processed/*.csv
+!data/processed/test_pred_refit_*.csv.gz
+!data/processed/test_pred_norefit_*.csv.gz
 data/processed/horses_clean.csv
 
 # Kaggle API key: never commit it

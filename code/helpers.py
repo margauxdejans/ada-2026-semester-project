@@ -15,6 +15,11 @@ from scipy import sparse, stats
 
 import pandas as pd
 
+import time
+import lightgbm as lgb
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+
 # --- Paths -----------------------------------------------------------------
 # Relative to the repository, never absolute, so the code runs on any machine.
 ROOT = Path(__file__).resolve().parent.parent
@@ -316,3 +321,209 @@ def transform_tree(df, spec, odds=False):
     if odds:
         cols["p_market"] = df["p_market"].to_numpy(dtype=float)
     return pd.DataFrame(cols, index=df.index).astype(np.float32)
+
+# --- Final models: refit and scoring (Steps 8 to 10) -----------------------
+# Settings frozen on the validation years (Steps 5-7); never changed after seeing test results.
+PIT_K = 5
+LOGIT_SETTINGS = {"bins": 20, "course_min": 500, "C": 0.01}
+RF_SETTINGS = {"min_samples_leaf": 50, "max_features": 0.5}
+RF_TREES = 300
+TREE_COURSE_MIN = 500
+LGB_SETTINGS = {"num_leaves": 63, "min_child_samples": 1000, "feature_fraction": 0.5}
+LGB_CAT = ["country", "going", "race_type", "class", "month", "metric", "course"]
+LGB_FIXED = dict(objective="binary", learning_rate=0.05, n_estimators=3000, reg_lambda=1.0,
+                 random_state=SEED, deterministic=True, force_row_wise=True,
+                 n_jobs=-1, verbose=-1)
+
+SETS = ("A", "B", "C")
+TARGETS = {"win": "res_win", "place": "res_place"}
+# Primary comparison (fixed 2026-12-21 before test results): C model with the lowest validation log-loss.
+PRIMARY = {"win": "logistic_C_win", "place": "lgb_C_place"}
+ODDS_BANDS = ([0, 3, 6, 11, 21, np.inf], ["<3", "3-6", "6-11", "11-21", "21+"])   # left edge included
+MIN_RACES = 100   # countries with fewer test races are flagged
+
+MODEL_LABELS = {
+    ("logistic", "A"): "A: odds only (logistic)",
+    ("logistic", "B"): "B: features only (logistic, PIT)",
+    ("logistic", "C"): "C: combined (logistic, PIT)",
+    ("rf", "A"): "A: odds only (RF)", ("rf", "B"): "B: features only (RF)", ("rf", "C"): "C: combined (RF)",
+    ("lgb", "A"): "A: odds only (LightGBM)", ("lgb", "B"): "B: features only (LightGBM)",
+    ("lgb", "C"): "C: combined (LightGBM)",
+}
+
+NEEDED_COLS = ["rid", "date", "year", "runners", "decimalPrice", "margin", "OR", "weight", "age", "saddle",
+               "prize", "country", "going", "race_type", "class", "month", "metric", "course", "is_jump",
+               "arabian_race", "headgear_code", "trainerName", "jockeyName", "father", "mother", "gfather",
+               "res_win", "res_place"]
+
+
+def model_label(col):
+    """Label of a prediction column named <class>_<set>_<win|place>."""
+    cls, s, short = col.split("_")
+    if cls == "baseline":
+        return "base rate" if s == "base" else ("1/runners" if short == "win" else "places/runners")
+    return MODEL_LABELS[(cls, s)]
+
+
+def _model_cols(preds):
+    return [c for c in preds.columns if c != "rid"]
+
+
+def fit_lgb(X_tr, y_tr, X_va, y_va, num_leaves, min_child_samples, feature_fraction, n_estimators=None):
+    """Early stopping on validation log-loss (patience 100); if n_estimators is given, fits that many rounds, no early stopping."""
+    params = {**LGB_FIXED, "num_leaves": num_leaves, "min_child_samples": min_child_samples,
+              "colsample_bytree": feature_fraction}
+    cats = [c for c in LGB_CAT if c in X_tr.columns]
+    if n_estimators is not None:
+        params["n_estimators"] = n_estimators
+        return lgb.LGBMClassifier(**params).fit(X_tr, y_tr, categorical_feature=cats)
+    return lgb.LGBMClassifier(**params).fit(
+        X_tr, y_tr, eval_set=[(X_va, y_va)], eval_metric="binary_logloss",
+        categorical_feature=cats, callbacks=[lgb.early_stopping(100, verbose=False)])
+
+
+def _prepare_fit_score(df, fit_years, score_years):
+    """All features for one fit. Everything learned from the data (prize medians, PIT prior) uses the
+    fit years only. Rows up to the last scored year are kept as history for the point-in-time encodings."""
+    d = df.loc[df["year"] <= score_years[1], NEEDED_COLS]
+    d = add_market_probability(d)
+    d = add_relative_features(d)
+    d = add_headgear_flags(d)
+    fit_mask = d["year"].between(*fit_years)
+    d = add_log_prize(d, *fit_prize_medians(d[fit_mask]))
+    d = add_point_in_time_encodings(d, k=PIT_K, train_mask=fit_mask)
+    return d[fit_mask], d[d["year"].between(*score_years)]
+
+
+def refit_and_score(df, fit_years, score_years, model_class, lgb_rounds=None):
+    """Fits the models of one class ("baseline", "logistic", "rf", "lgb") on fit_years with the frozen
+    settings and returns their probabilities on score_years: column `rid` plus one column per model,
+    named <class>_<set>_<win|place>. lgb_rounds: {(target, set): rounds}, no early stopping here."""
+    if model_class not in ("baseline", "logistic", "rf", "lgb"):
+        raise ValueError(model_class)
+    if model_class == "baseline":
+        fit = df[df["year"].between(*fit_years)]
+        te = df[df["year"].between(*score_years)]
+        out = te[["rid"]].copy()
+        for short, target in TARGETS.items():
+            out[f"baseline_base_{short}"] = fit[target].mean()
+        out["baseline_rule_win"] = 1 / te["runners"]
+        out["baseline_rule_place"] = n_places(te["runners"]) / te["runners"]
+        return out
+
+    tr, te = _prepare_fit_score(df, fit_years, score_years)
+    if model_class == "logistic":
+        spec = fit_design(tr, bins=LOGIT_SETTINGS["bins"], course_min=LOGIT_SETTINGS["course_min"],
+                          bin_cols=BIN_COLS)
+        X_tr = {"A": tr[["logit_p_market"]], "B": transform_design(tr, spec)[0],
+                "C": transform_design(tr, spec, odds=True)[0]}
+        X_te = {"A": te[["logit_p_market"]], "B": transform_design(te, spec)[0],
+                "C": transform_design(te, spec, odds=True)[0]}
+    else:
+        tree_spec = fit_tree_spec(tr, course_min=TREE_COURSE_MIN)
+        X_tr = {"A": tr[["p_market"]], "B": transform_tree(tr, tree_spec),
+                "C": transform_tree(tr, tree_spec, odds=True)}
+        X_te = {"A": te[["p_market"]], "B": transform_tree(te, tree_spec),
+                "C": transform_tree(te, tree_spec, odds=True)}
+
+    out = te[["rid"]].copy()
+    for s in SETS:
+        for short, target in TARGETS.items():
+            t0 = time.time()
+            if model_class == "logistic":
+                C = np.inf if s == "A" else LOGIT_SETTINGS["C"]
+                model = LogisticRegression(C=C, max_iter=1000, random_state=SEED).fit(X_tr[s], tr[target])
+            elif model_class == "rf":
+                model = RandomForestClassifier(n_estimators=RF_TREES, n_jobs=-1, random_state=SEED,
+                                               **RF_SETTINGS).fit(X_tr[s], tr[target])
+            else:
+                model = fit_lgb(X_tr[s], tr[target], None, None, **LGB_SETTINGS,
+                                n_estimators=lgb_rounds[(target, s)])
+            out[f"{model_class}_{s}_{short}"] = model.predict_proba(X_te[s])[:, 1]
+            print(f"{model_class} {s} {short}: {(time.time() - t0) / 60:.1f} min")
+            del model
+    return out
+
+def cached_predictions(df, tag, fit_years, score_years, classes, rerun, lgb_rounds=None):
+    """One csv.gz per model class in data/processed (ignored by git). Fits if rerun or the file is missing."""
+    frames = []
+    for cls in classes:
+        path = DATA_PROCESSED / f"test_pred_{tag}_{cls}.csv.gz"
+        if rerun or not path.exists():
+            refit_and_score(df, fit_years, score_years, cls, lgb_rounds).to_csv(
+                path, index_label="row", float_format="%.7g")
+        frames.append(pd.read_csv(path, index_col="row"))
+    assert all(f["rid"].equals(frames[0]["rid"]) for f in frames)
+    return pd.concat([frames[0]] + [f.drop(columns="rid") for f in frames[1:]], axis=1)
+
+def score_models(data, preds):
+    """ROC-AUC, PR-AUC and log-loss of every model column, per runner."""
+    rows = []
+    for col in _model_cols(preds):
+        target = TARGETS[col.split("_")[2]]
+        rows.append({"target": target, "model": model_label(col),
+                     **evaluate(data[target].to_numpy(), preds[col].to_numpy())})
+    return pd.DataFrame(rows)
+
+
+def significance_table(data, preds, n_boot=1000):
+    """C versus the reference: reduction = log-loss(reference) - log-loss(C), positive means C is better.
+    Race-level bootstrap interval and Diebold-Mariano test. `primary` marks the pre-registered comparison."""
+    rid = data["rid"].to_numpy()
+    rows = []
+    for short, target in TARGETS.items():
+        y = data[target].to_numpy()
+        pairs = [(f"{c}_C_{short}", f"logistic_A_{short}") for c in ("logistic", "rf", "lgb")]
+        pairs += [(f"{c}_C_{short}", f"{c}_A_{short}") for c in ("rf", "lgb")]
+        for new, ref in pairs:
+            if new not in preds.columns or ref not in preds.columns:
+                continue
+            l_ref, l_new = row_log_loss(y, preds[ref]), row_log_loss(y, preds[new])
+            diff, (lo, hi) = race_bootstrap(l_ref, l_new, rid, n_boot=n_boot, seed=SEED)
+            _, z, p = dm_test(l_ref, l_new, rid)
+            rows.append({"target": target, "model": model_label(new), "reference": model_label(ref),
+                         "primary": new == PRIMARY[short] and ref == f"logistic_A_{short}", "ll_reference": l_ref.mean(), "ll_model": l_new.mean(),
+                         "reduction": diff, "ci_low": lo, "ci_high": hi, "z": z, "p_value": p})
+    return pd.DataFrame(rows)
+
+
+def calibration_table(data, preds, n_bins=10):
+    """Equal-frequency bins of the predicted probability: mean prediction and observed rate per bin."""
+    rows = []
+    for col in _model_cols(preds):
+        if col.startswith("baseline_base"):
+            continue
+        target = TARGETS[col.split("_")[2]]
+        p = preds[col].to_numpy()
+        b = pd.qcut(pd.Series(p).rank(method="first"), n_bins, labels=False) + 1
+        g = (pd.DataFrame({"bin": b, "p": p, "y": data[target].to_numpy()}).groupby("bin")
+             .agg(n=("y", "size"), mean_pred=("p", "mean"), obs_rate=("y", "mean")).reset_index())
+        g.insert(0, "model", model_label(col))
+        g.insert(0, "target", target)
+        rows.append(g)
+    return pd.concat(rows, ignore_index=True)
+
+
+def subgroup_table(data, preds):
+    """Metrics by country, race class and odds band (decimalPrice). n_races = races with at least one runner in
+    the group. `small` flags countries with fewer than MIN_RACES test races."""
+    band = pd.cut(np.round(1 / data["decimalPrice"], 6), ODDS_BANDS[0], right=False, labels=ODDS_BANDS[1])
+    groups = {"country": data["country"].fillna("missing").astype(str).to_numpy(),
+              "class": data["class"].map(lambda v: "missing" if pd.isna(v) else str(int(v))).to_numpy(),
+              "odds_band": band.astype(str).to_numpy()}
+    cols = [c for c in _model_cols(preds) if not c.startswith("baseline_base")]
+    rid = data["rid"].to_numpy()
+    rows = []
+    for gtype, lab in groups.items():
+        for g in pd.unique(lab):
+            m = lab == g
+            n_races = pd.unique(rid[m]).size
+            for col in cols:
+                target = TARGETS[col.split("_")[2]]
+                y = data[target].to_numpy()[m]
+                scores = (evaluate(y, preds[col].to_numpy()[m]) if len(np.unique(y)) == 2
+                          else {"roc_auc": np.nan, "pr_auc": np.nan, "log_loss": np.nan})
+                rows.append({"group_type": gtype, "group": g, "n_rows": int(m.sum()), "n_races": n_races,
+                             "small": gtype == "country" and n_races < MIN_RACES,
+                             "target": target, "model": model_label(col), **scores})
+    return pd.DataFrame(rows)
