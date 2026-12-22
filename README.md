@@ -1,8 +1,8 @@
-# ada-2026-semester-project
+# Predicting horse race outcomes: pre-race characteristics against bookmaker odds
 
 End-of-semester project (Autumn 2026) for the Advanced Data Analytics course at HEC Lausanne.
 
-**Author:** _TODO: Margaux de Jans, as registered at the University_
+**Author:** Margaux de Jans
 
 ## What the project does
 
@@ -11,10 +11,10 @@ The project predicts whether a horse wins, or places, a race from information kn
 ## What the repository holds
 
 ```
-paper.pdf              the research paper (SIAM style, ~10 pages)   — TODO: add
+paper.pdf              the research paper (SIAM style, ~10 pages)
 README.md              this file: how to reproduce, in order
 requirements.txt       the packages needed
-recording.mp4          ~15-minute presentation, or a link below if too large — TODO: add
+recording.mp4          ~15-minute presentation, or a link below if too large
 code/
   01_get_data.ipynb    stage 1: download the raw data  -> data/raw/
   02_clean.ipynb       stage 2: clean it               -> data/processed/
@@ -23,7 +23,6 @@ code/
   helpers.py           code used in more than one notebook
 data/                  the data, or the instructions that fetch it (see data/README.md)
 figures/               every figure and table that appears in the paper
-paper/outline.tex      section skeleton for the Overleaf SIAM template
 ```
 
 ## What to install
@@ -49,16 +48,29 @@ for nb in code/0*.ipynb; do jupyter nbconvert --to notebook --execute --inplace 
 
 ## Running time and resources
 
-- Approximate total running time: _TODO (e.g. ~5 minutes)_ on the provided Nuvolos workspace.
-- Resources beyond the provided workspace: _TODO: none / describe them, and what each result was run on._
+- Running time with the saved model results (default): TO FILL IN minutes.
+- Fitting all models again (`RERUN_MODELS = True` in `03_model.ipynb`): several hours (measured on a MacBook Air).
+- Resources beyond the provided workspace: TO FILL IN (none, or what each result was run on).
 - API keys: a free Kaggle API token, only if the data is not already in `data/raw/`. Set it as the environment variable
   `KAGGLE_API_TOKEN` or save it to `~/.kaggle/access_token` — never inside this repository.
 
 ## What it produces
 
 - `data/processed/horses_clean.csv.gz` (`02_clean.ipynb`): the cleaned data, one row per horse per race (1,784,425 rows, 31 columns). Not committed to git; regenerate it by running `02_clean.ipynb`.
-- `data/processed/cleaning_log.csv` (`02_clean.ipynb`): every cleaning step with the number of rows or races it affected; source of the cleaning table in the paper.
-- _TODO: model outputs (`03_model`) and figures/tables (`04_figures`), and which paper figure or table each one is._
+- `data/processed/cleaning_log.csv` (`02_clean.ipynb`): every cleaning step with the number of rows or races it affected; the counts quoted in the data section of the paper.
+- `data/processed/*.csv` and saved test predictions (`03_model.ipynb`): model results.
+- `figures/` (`04_figures.ipynb`):
+
+| In the paper | File in `figures/` |
+|---|---|
+| Table 1 | `tab_data_split.tex` |
+| Table 2 | `tab_test_metrics.tex` |
+| Table 3 | `tab_main_comparisons.tex` |
+| Table 4 | `tab_sensitivity.tex` |
+| Table 7 (Appendix B) | `tab_subgroups.tex` |
+| Figure 1 | `fig_calibration.pdf` |
+| Figure 2 | `fig_reduction_by_year.pdf` |
+| Figure 3 | `fig_shap_groups.pdf` |
 
 ## Where the data came from
 
@@ -67,9 +79,9 @@ Horse racing results, 2010–2020 (`horses_<year>.csv` and `races_<year>.csv`), 
 
 ## Recording
 
-_TODO: `recording.mp4` in this repository, or a working link here if the file is too large._
+TO FILL IN: `recording.mp4` in this repository, or a working link.
 
 ## Declaration of tools and reused code
 
 See the appendix of the paper. The initial repository scaffold (folder layout, `helpers.py`,
-notebook templates, this README template and `paper/outline.tex`) was generated with Claude Code.
+notebook templates and this README template) was generated with Claude Code.
