@@ -1,0 +1,32 @@
+\begin{table}[htbp]
+\footnotesize
+\centering
+\caption{Metrics on the test years 2019--2020, computed per runner. Lower log-loss and higher AUC are better.}
+\label{tab:test_metrics}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{Win} & \multicolumn{3}{c}{Place} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Model & ROC & PR & Log-loss & ROC & PR & Log-loss \\
+\midrule
+\multicolumn{7}{l}{\textit{Baselines}} \\
+Base rate & 0.500 & 0.100 & 0.3242 & 0.500 & 0.274 & 0.5874 \\
+Field-size rule & 0.610 & 0.147 & 0.3166 & 0.577 & 0.326 & 0.5798 \\
+\multicolumn{7}{l}{\textit{A: odds only}} \\
+Logistic & 0.792 & 0.329 & 0.2697 & 0.757 & 0.535 & 0.5000 \\
+Random forest & 0.776 & 0.312 & 0.2906 & 0.747 & 0.521 & 0.5104 \\
+LightGBM & 0.792 & 0.323 & 0.2697 & 0.757 & 0.532 & 0.4998 \\
+\multicolumn{7}{l}{\textit{B: features only}} \\
+Logistic & 0.685 & 0.202 & 0.3038 & 0.655 & 0.410 & 0.5568 \\
+Random forest & 0.691 & 0.211 & 0.3019 & 0.663 & 0.424 & 0.5522 \\
+LightGBM & 0.699 & 0.218 & 0.2999 & 0.672 & 0.437 & 0.5475 \\
+\multicolumn{7}{l}{\textit{C: odds and features}} \\
+Logistic & 0.792 & 0.329 & 0.2697 & 0.763 & 0.549 & 0.4949 \\
+Random forest & 0.791 & 0.328 & 0.2701 & 0.763 & 0.552 & 0.4944 \\
+LightGBM & 0.791 & 0.326 & 0.2700 & 0.764 & 0.553 & 0.4935 \\
+\multicolumn{7}{l}{\textit{Post hoc benchmark}} \\
+A+: odds and field size & 0.792 & 0.329 & 0.2697 & 0.763 & 0.549 & 0.4950 \\
+\bottomrule
+\end{tabular}
+\end{table}
