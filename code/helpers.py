@@ -173,13 +173,15 @@ def add_log_prize(df, country_median, overall_median):
     return df
 
 def add_headgear_flags(df):
-    """0/1 flags per item: b blinkers, h hood, p cheekpieces, t tongue tie, v visor, eye (e, e/s, e/c); 'none' gives zeros."""
+    """0/1 flags per item: b blinkers, h hood, p cheekpieces, t tongue tie, v visor, eye (e, e/s, e/c); 'none' gives zeros.
+    'unknown' (used in a sensitivity analysis) gives zeros and hg_unknown = 1."""
     df = df.copy()
     code = df["headgear_code"].fillna("none")
-    has_gear = code != "none"
+    has_gear = ~code.isin(["none", "unknown"])
     for letter in "bhptv":
         df[f"hg_{letter}"] = (has_gear & code.str.contains(letter, regex=False)).astype(int)
     df["hg_eye"] = (has_gear & code.str.contains("e", regex=False)).astype(int)
+    df["hg_unknown"] = (code == "unknown").astype(int)
     return df
 
 TE_COLS = ["trainerName", "jockeyName", "father", "mother", "gfather"]
@@ -237,6 +239,7 @@ def fit_design(train, bins=10, course_min=1000, bin_cols=BIN_COLS):
     spec["levels"]["course"] = sorted(counts[counts >= course_min].index) + ["other"]
     spec["te_mean"], spec["te_std"] = train[TE_FEATURES].mean(), train[TE_FEATURES].std()
     spec["odds_mean"], spec["odds_std"] = train["logit_p_market"].mean(), train["logit_p_market"].std()
+    spec["extra_flags"] = ["hg_unknown"] if "hg_unknown" in train and train["hg_unknown"].any() else []
     return spec
 
 
@@ -262,9 +265,10 @@ def transform_design(df, spec, odds=False):
     blocks.append(_onehot(pd.Categorical(course, categories=levels).codes, len(levels)))
     names += [f"course={lvl}" for lvl in levels]
     te = ((df[TE_FEATURES] - spec["te_mean"]) / spec["te_std"]).to_numpy()
-    dense = np.hstack([df[FLAG_COLS].to_numpy(dtype=float), te])
+    flags = FLAG_COLS + spec["extra_flags"]
+    dense = np.hstack([df[flags].to_numpy(dtype=float), te])
     blocks.append(sparse.csr_matrix(dense))
-    names += FLAG_COLS + TE_FEATURES
+    names += flags + TE_FEATURES
     if odds:
         z = ((df["logit_p_market"] - spec["odds_mean"]) / spec["odds_std"]).to_numpy()[:, None]
         blocks.append(sparse.csr_matrix(z))
@@ -318,6 +322,10 @@ def transform_tree(df, spec, odds=False):
     cols["course"] = pd.Categorical(course, categories=levels).codes.astype(float)
     for c in FLAG_COLS + TE_FEATURES:
         cols[c] = df[c].to_numpy(dtype=float)
+    if "hg_unknown" in df:   # unknown head gear: the flags are missing for the trees
+        unknown = df["hg_unknown"].to_numpy() == 1
+        for c in [f for f in FLAG_COLS if f.startswith("hg_")]:
+            cols[c] = np.where(unknown, np.nan, cols[c])
     if odds:
         cols["p_market"] = df["p_market"].to_numpy(dtype=float)
     return pd.DataFrame(cols, index=df.index).astype(np.float32)
@@ -615,4 +623,33 @@ def posthoc_table(data, preds, n_boot=1000):
             rows.append({"target": target, "model": model_label(new), "reference": model_label(ref),
                          "post_hoc": True, "ll_reference": l_ref.mean(), "ll_model": l_new.mean(),
                          "reduction": diff, "ci_low": lo, "ci_high": hi, "z": z, "p_value": p})
+    return pd.DataFrame(rows)
+
+# --- Sensitivity analyses (Step 10) ----------------------------------------
+def sensitivity_rows(data, preds, variant, n_boot=1000):
+    """The two primary comparisons and the post hoc place comparison with A+, for one variant.
+    Reading: null if the interval includes zero; otherwise worse (below zero), negligible (under 0.001)
+    or relevant (0.001 or more)."""
+    comparisons = [("win", "logistic_C", "logistic_A", False),
+                   ("place", "lgb_C", "logistic_A", False),
+                   ("place", "lgb_C", "aplus_A", True)]
+    rid = data["rid"].to_numpy()
+    rows = []
+    for short, new, ref, post_hoc in comparisons:
+        y = data[TARGETS[short]].to_numpy()
+        l_ref = row_log_loss(y, preds[f"{ref}_{short}"])
+        l_new = row_log_loss(y, preds[f"{new}_{short}"])
+        diff, (lo, hi) = race_bootstrap(l_ref, l_new, rid, n_boot=n_boot, seed=SEED)
+        _, z, p = dm_test(l_ref, l_new, rid)
+        if lo <= 0 <= hi:
+            reading = "null"
+        elif hi < 0:
+            reading = "worse"
+        else:
+            reading = "negligible" if diff < 0.001 else "relevant"
+        rows.append({"variant": variant, "target": short, "model": model_label(f"{new}_{short}"),
+                     "reference": model_label(f"{ref}_{short}"), "post_hoc": post_hoc,
+                     "n_rows": len(data), "n_races": data["rid"].nunique(),
+                     "ll_reference": l_ref.mean(), "ll_model": l_new.mean(), "reduction": diff,
+                     "ci_low": lo, "ci_high": hi, "z": z, "p_value": p, "reading": reading})
     return pd.DataFrame(rows)
