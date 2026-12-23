@@ -49,7 +49,7 @@ for nb in code/0*.ipynb; do jupyter nbconvert --to notebook --execute --inplace 
 ## Running time and resources
 
 - Running time with the saved model results (default): about 10 minutes (MacBook Air, Apple M3, 16 GB of memory).
-- Fitting all models again (`RERUN_MODELS = True` in `03_model.ipynb`): several hours (measured on a MacBook Air).
+- Fitting all models again (`RERUN_MODELS = True` in `03_model.ipynb`): about 3 hours (measured on a MacBook Air, Apple M3, 16 GB).
 - Resources beyond the provided workspace: `02_clean.ipynb` and `03_model.ipynb`, as committed, need more than the 4 GB of memory of the Nuvolos workspace. They were run on the MacBook Air above (Python 3.13.5), which produced the saved results. `01_get_data.ipynb` and `04_figures.ipynb` run in the workspace.
 - API keys: a free Kaggle API token, only if the data is not already in `data/raw/`. Set it as the environment variable
   `KAGGLE_API_TOKEN` or save it to `~/.kaggle/access_token` — never inside this repository.
