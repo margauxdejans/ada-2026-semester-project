@@ -1,3 +1,5 @@
+# Generated with Claude Code: initial scaffold and helper functions, including load_raw.
+
 """Shared helpers imported by every notebook (Requirement 4.9).
 
 Anything used in more than one notebook belongs here rather than being

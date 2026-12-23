@@ -14,7 +14,6 @@ The project predicts whether a horse wins, or places, a race from information kn
 paper.pdf              the research paper (SIAM style, ~10 pages)
 README.md              this file: how to reproduce, in order
 requirements.txt       the packages needed
-recording.mp4          ~15-minute presentation, or a link below if too large
 code/
   01_get_data.ipynb    stage 1: download the raw data  -> data/raw/
   02_clean.ipynb       stage 2: clean it               -> data/processed/
@@ -49,9 +48,9 @@ for nb in code/0*.ipynb; do jupyter nbconvert --to notebook --execute --inplace 
 
 ## Running time and resources
 
-- Running time with the saved model results (default): TO FILL IN minutes.
+- Running time with the saved model results (default): about 10 minutes (MacBook Air, Apple M3, 16 GB of memory).
 - Fitting all models again (`RERUN_MODELS = True` in `03_model.ipynb`): several hours (measured on a MacBook Air).
-- Resources beyond the provided workspace: TO FILL IN (none, or what each result was run on).
+- Resources beyond the provided workspace: `02_clean.ipynb` and `03_model.ipynb`, as committed, need more than the 4 GB of memory of the Nuvolos workspace. They were run on the MacBook Air above (Python 3.13.5), which produced the saved results. `01_get_data.ipynb` and `04_figures.ipynb` run in the workspace.
 - API keys: a free Kaggle API token, only if the data is not already in `data/raw/`. Set it as the environment variable
   `KAGGLE_API_TOKEN` or save it to `~/.kaggle/access_token` — never inside this repository.
 
@@ -73,6 +72,8 @@ for nb in code/0*.ipynb; do jupyter nbconvert --to notebook --execute --inplace 
 | Figure 2 | `fig_reduction_by_year.pdf` |
 | Figure 3 | `fig_shap_groups.pdf` |
 
+Tables 5 and 6 (Appendix) only describe the variables and contain no results; they are written directly in the paper.
+
 ## Where the data came from
 
 Horse racing results, 2010–2020 (`horses_<year>.csv` and `races_<year>.csv`), from the Kaggle dataset
@@ -80,9 +81,12 @@ Horse racing results, 2010–2020 (`horses_<year>.csv` and `races_<year>.csv`), 
 
 ## Recording
 
-TO FILL IN: `recording.mp4` in this repository, or a working link.
-
+The presentation is available [here](https://1drv.ms/v/c/b3467eda1f34304a/IQDFlzJG4WbGRKI57u0Sn49kASDq774UKxVmQ28tGYe7b54?e=BzMzeB).
 ## Declaration of tools and reused code
 
-See the appendix of the paper. The initial repository scaffold (folder layout, `helpers.py`,
-notebook templates and this README template) was generated with Claude Code.
+The full declaration is in Appendix C of the paper.
+
+- **Claude Code:** initial repository scaffold (folder layout, `helpers.py`, notebook templates and README template), download code in `01_get_data.ipynb`, the function `load_raw`, model code and helper functions; support with the design of the analysis and project notes.
+- **Claude (chat):** help with the cleaning code and the analysis plan, help drafting the data section, review of the repository setup.
+- **Claude (writing assistant):** drafting, correction and review of the paper with the author; literature search and source checks; table and figure code in `04_figures.ipynb`; LaTeX preparation; checks of code and reported numbers; help with the README.
+- **Claude (presentation):** slide deck and draft speaker notes for the recording.
