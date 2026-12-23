@@ -1,13 +1,13 @@
 # Packages needed to run the code (Requirement 4.10).
 # Install with:  pip install -r requirements.txt
 # Add or remove packages as the project develops; keep this list in sync with the imports.
-numpy
-pandas
+numpy==2.5.5
+pandas==3.1.1
 scikit-learn==1.9.1
-matplotlib
+matplotlib==3.11.2
 jupyter
 kaggle>=2.0  # downloads the data in 01_get_data.ipynb (needs a Kaggle API token)
 jinja2  # needed by pandas DataFrame.to_latex (helpers.save_table)
 ipykernel
-scipy
+scipy==1.18.1
 lightgbm==4.7.0

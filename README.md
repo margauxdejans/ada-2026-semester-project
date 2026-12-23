@@ -30,6 +30,7 @@ figures/               every figure and table that appears in the paper
 ```bash
 pip install -r requirements.txt
 ```
+The results were produced with Python 3.13.5.
 
 ## What to run, in order
 
